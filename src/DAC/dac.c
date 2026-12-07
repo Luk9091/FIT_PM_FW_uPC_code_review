@@ -84,7 +84,15 @@ void DAC_setValue_ADC_zero(uint8_t index, int16_t ADC_zero){
     uFixPoint_t coefficient = uFixPoint_converter(DAC_ADC_ZERO_INTEGER, DAC_ADC_ZERO_FRACTION);
     uint16_t dac_adc_zero_value = uFixPoint_multiplay_int16(coefficient, ADC_zero) ^ 0x8000;
 
-    DAC_sendValue(index, DAC_CHANNEL_CFD_ZERO, dac_adc_zero_value);
+    DAC_sendValue(index, DAC_CHANNEL_ADC_OFFSET, dac_adc_zero_value);
 }
 
 
+void DAC_set_allParameters(){
+    for(uint8_t i = 0; i < 12; i++){
+        DAC_setValue_CFD_threshold(i, DAC_partameters[i*4 + 0]);
+        DAC_setValue_CFD_zero(     i,      DAC_partameters[i*4 + 1]);
+        DAC_setValue_ADC_zero(     i,      DAC_partameters[i*4 + 2]);
+        DAC_setValue_ADC_delay(    i,     DAC_partameters[i*4 + 3]);
+    }
+}

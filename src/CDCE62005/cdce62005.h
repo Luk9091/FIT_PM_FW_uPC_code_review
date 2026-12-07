@@ -18,13 +18,16 @@
 
 #define CDCE62005_REG8_NSYNC_BIT_bp     (8)
 
+extern uint8_t PLL_oldStatus;
+
+
 void CDCE62005_send_control_settings(uint32_t data);
 uint32_t CDCE62005_read_register(uint8_t address);
 void CDCE62005_control_reset();
 bool CDCE62005_getLockTimeout(uint8_t timeout_ms);
 
 static inline uint32_t CDCE62005_merge_address_with_data(uint8_t address, uint32_t data){
-    return (data << 4) | address & 0x0F;
+    return (data << 4) | (address & 0x0F);
 }
 
 static inline uint32_t CDCE62005_readStatusRegister(){

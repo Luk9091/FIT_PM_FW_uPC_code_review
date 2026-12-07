@@ -38,4 +38,6 @@ typedef uint32_t timestamp_t;
     (timestamp_t)(DAY    % 32) << 27   \
 )
 
+const static timestamp_t FLASH_TIMESTAMP = TIMESTAMP_CONVERT(26, 9, 28, 14, 00, 00);
+
 #endif

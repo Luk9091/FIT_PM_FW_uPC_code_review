@@ -4,6 +4,8 @@
 #include <avr/io.h>
 #include <stdbool.h>
 
+#include "errorCodes.h"
+
 #define LED_PORT                PORTA
 
 #define LED_SYSTEM_FAIL_bp      0
@@ -33,6 +35,17 @@ static inline void LED_put(LEDs_t led, bool state){
 
 static inline void LED_toggle(LEDs_t led){
     LED_PORT.OUTTGL = 1 << led;
+}
+
+static void LED_update_system_fail_status(){
+    LED_put(LED_SYSTEM_FAIL, (updateStatusError_register & (1 << 1)));
+    updateStatusError_register &= ~(1 << 0);
+}
+
+static inline void LED_disableAll(){
+    LED_put(LED_CLK_IN, 0);
+    LED_put(LED_CLK_ERROR, 0);
+    LED_put(LED_MODUL_READY, 0);
 }
 
 #endif

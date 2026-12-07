@@ -10,14 +10,62 @@
 #include "usart.h"
 #include "cdce62005.h"
 
+#include "leds.h"
+#include "timer.h"
 #include "ths788.h"
 #include "fpga_communication.h"
 #include "dac.h"
 #include "dma.h"
+#include "errorCodes.h"
 
 // #define F_CPU 32000000UL
 #define BSEL    131
 #define BSCALE   -3
+
+bool lastPowerState = true;
+
+static inline bool PORTE_INT0_powerStatusChanged(uint8_t powerStatsu, uint8_t powerErrorChange){
+    if ((powerErrorChange & (1 << 3)) == 0 || (powerStatsu & (1 << 3)) == 1) return false;
+    if (startUp_stateMachine != 2 || R2442 == 0) return true;
+    R2442--;
+
+    system_powerEnable(false);
+    startUp_stateMachine = 1;
+    startUp_stateMachine_timer = 5000;
+    updateStatusError_register = 1;
+    return false;
+}
+
+// Interrupt on PWM_OK and LDO_OK
+ISR(PORTE_INT0_vect){
+    uint8_t status = SREG;
+    uint8_t powerStatus =
+        (POWER_PORT.IN & POWER_OK_PIN_bm)        >> POWER_OK_PIN_bp |
+        (POWER_PORT.IN & POWER_1V2LDO_PG_PIN_bm) >> (POWER_1V2LDO_PG_PIN_bp - 3);
+    uint8_t powerError = powerError_register;
+    powerError_register = (powerError_register & 0xF6) | powerStatus;
+    uint8_t powerErrorChange = powerError ^ powerStatus;
+
+    if ((powerErrorChange & (1 << 0)) == 0){
+        if (PORTE_INT0_powerStatusChanged(powerStatus, powerErrorChange)){
+            system_deinit();
+            if ((powerStatus & POWER_ENABLE_PIN_bm) == 0) return;
+            updateStatusError_register = 1;
+        }
+    } else if ((powerStatus & (1 << 0)) != 0) {
+        startUp_stateMachine = 1;
+        startUp_stateMachine_timer = 2000;
+        updateStatusError_register = 1;
+    } else {
+        system_powerEnable(false);
+        updateStatusError_register = 0x1;
+        system_deinit();
+    }
+
+    LED_update_system_fail_status();
+    SREG = status;
+}
+
 
 void system_clock_config(){
     CLKSYS_XOSC_Config(OSC_FRQRANGE_12TO16_gc, false, OSC_XOSCSEL_XTAL_16KCLK_gc);
@@ -68,21 +116,21 @@ static inline void system_port_d_config(){
 }
 
 static inline void system_port_e_config(){
-    PORTE_DIRSET = 0x04;
+    PORTE.DIRSET = 0x04;
 
-    PORTE_PIN0CTRL = PORT_ISC_RISING_gc;
-    PORTE_PIN2CTRL = PORT_SRLEN_bm;
+    PORTE.PIN0CTRL = PORT_ISC_RISING_gc;
+    PORTE.PIN2CTRL = PORT_SRLEN_bm;
 
-    PORTE_INT0MASK = 0x0A;
-    PORTE_INT1MASK = 0x01;
+    PORTE.INT0MASK = 0x0A;
+    PORTE.INT1MASK = 0x01;
 }
 
 static inline void system_port_f_config(){
-    PORTF_DIRSET = 0x09;
-    PORTF_PIN7CTRL = PORT_OPC_PULLDOWN_gc;
+    PORTF.DIRSET = 0x09;
+    PORTF.PIN7CTRL = PORT_OPC_PULLDOWN_gc;
 
-    PORTF_INT0MASK = USART_CTS_PIN_bm;
-    PORTF_INT1MASK = CDCE62005_PLL_LOCK_PIN_bm;
+    PORTF.INT0MASK = USART_CTS_PIN_bm;
+    PORTF.INT1MASK = CDCE62005_PLL_LOCK_PIN_bm;
 }
 
 void system_gpio_config(){
@@ -126,7 +174,7 @@ void system_timer_0_config() {
 }
 
 void system_interrupt_config(){
-    // PORTE.INTCTRL = PORT_INT0LVL_LO_gc;
+    PORTE.INTCTRL = PORT_INT0LVL_LO_gc;
     PORTF.INTCTRL = PORT_INT0LVL_MED_gc;
     PMIC.CTRL |= PMIC_MEDLVLEN_bm | PMIC_LOLVLEN_bm;
 }
@@ -166,4 +214,32 @@ void system_init(){
 
     // Exit the Synchronization state
     CDCE62005_send_control_settings(0x1008);
+}
+
+void system_deinit(){
+    startUp_stateMachine_timer = 0;
+    startUp_stateMachine = 0;
+    R2159 = 0;
+    lastResetReason = 0;
+    R2006 = 0;
+    PLL_oldStatus = 0;
+
+    PORTE.INTCTRL = PORT_INT0LVL_LO_gc;
+    PORTF.INTCTRL = PORT_INT0LVL_MED_gc;
+    PORTB.INTCTRL = 0;
+    PORTD.INTCTRL = 0;
+
+    SPIC.CTRL = 0;
+    PORTB.DIRCLR = 0xBF; // set all pin to in
+    PORTC.DIRCLR = 0xFF; // set all pin to in
+    PORTD.DIRCLR = 0x40; // set all pins to in
+                         //
+    PORTD.OUTCLR = (2 << 2); // force FPGA INIT B to low
+    PORTF.OUTCLR = CDCE62005_PLL_SYNC_PIN_bm;
+    PORTF.DIRCLR = 0x20;
+
+    powerError_register = powerError_register & 0xEF;
+    LED_disableAll();
+    SPID.CTRL = 0;
+    DMA.CTRL = 0;
 }

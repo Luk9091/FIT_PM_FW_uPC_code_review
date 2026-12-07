@@ -183,6 +183,10 @@ void cli_send_unumber(uFixPoint_t value, const uint8_t round){
     cli_send_msg(fractionBuffer);
 }
 
+void cli_send_syntaxError(){
+    cli_send_msg("Syntax error \r\n");
+}
+
 // Blocking send
 void cli_send_msg_blocking(const char *msg){
     while(*msg){

@@ -1,0 +1,10 @@
+#ifndef THS788_REG_MAP_H
+#define THS788_REG_MAP_H
+
+#define THS788_CONTROL_REG_0_ADDRESS    0x80
+#define THS788_CONTROL_REG_1_ADDRESS    0x81
+#define THS788_STATUS_REG_ADDRESS       0x82
+#define THS788_CHIP_ID_ADDRESS          0x83
+
+
+#endif

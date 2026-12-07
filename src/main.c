@@ -11,14 +11,18 @@
 #include "errorCodes.h"
 #include "dac.h"
 #include "timer.h"
+#include "fpga_communication.h"
+#include "ths788.h"
+
+#include "FPGA_SPI_address.h"
 
 
 int main(){
-    // while(1);
     system_clock_config();
     system_gpio_config();
     system_usart_config();
     // Timer 0 config
+    system_timer_0_config();
     // EEPROM controller
     usart_set_allowToTransmit(usart_isAllowToTransmit());
 
@@ -33,21 +37,36 @@ int main(){
     // EEPROM read
 
     cli_send_msg("\033c");
-    system_init();
-    do {
-        cli_send_msg("Try run PLL\r\n");
-        system_powerEnable(false);
-        _delay_ms(10);
-        system_powerEnable(true);
-        _delay_ms(100);
-        CDCE62005_sync(true);
 
-        CDCE62005_control_reset();
-        sei();
-    } while(!CDCE62005_getLockTimeout(250));
-    // CDCE62005_send_control_settings(0x40040FF5);
-    // CDCE62005_sync(true);
-    cli_send_msg("Successful LOCK\r\n");
+    cli_send_msg("Hello world!\r\n");
+    // system_init();
+    // do {
+    //     cli_send_msg("Try run PLL\r\n");
+    //     system_powerEnable(false);
+    //     _delay_ms(10);
+    //     system_powerEnable(true);
+    //     _delay_ms(100);
+    //     CDCE62005_sync(true);
+    //
+    //     CDCE62005_control_reset();
+    //     sei();
+    // } while(!CDCE62005_getLockTimeout(250));
+    // cli_send_msg("Successful LOCK\r\n");
+    //
+    // uint16_t status = FPGA_msg_read(0x7F);
+    // cli_send_msg("Status: 0x");
+    // cli_send_hex_16bits(status);
+    // cli_send_newLine();
+    //
+    // cli_send_msg("Send timestamp: 0x");
+    // cli_send_hex_32bits(FLASH_TIMESTAMP);
+    // cli_send_newLine();
+    //
+    // FPGA_send_mcu_timestamp(FLASH_TIMESTAMP);
+    // uint32_t timestamp = FPGA_read(0);
+    // cli_send_msg("Read sent timestamp: 0x");
+    // cli_send_hex_32bits(timestamp);
+    // cli_send_newLine();
 
     while(1){
         LED_toggle(LED_SYSTEM_FAIL);

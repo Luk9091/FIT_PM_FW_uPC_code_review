@@ -4,16 +4,24 @@
 #include <avr/io.h>
 #include <stdbool.h>
 
+#include "globalVariable.h"
+
 #define POWER_PORT              PORTE
-#define POWER_OK_PIN_bm         (1 << 1)
+
+#define POWER_OK_PIN_bp         (1)
+#define POWER_1V2LDO_PG_PIN_bp  (3)
+
+#define POWER_OK_PIN_bm         (1 << POWER_OK_PIN_bp)
 #define POWER_ENABLE_PIN_bm     (1 << 2)
-#define POWER_1V2LDO_PG_PIN_bm  (1 << 3)
+#define POWER_1V2LDO_PG_PIN_bm  (1 << POWER_1V2LDO_PG_PIN_bp)
 
 #define ADC_PLL_POWER_DOWN_PORT     (PORTC)
 #define ADC_PLL_POWER_DOWN_PIN_bm   (1 << 3)
 
 #define CPLD_EVENT_IN_PORT          (PORTC)
 #define CPLD_EVENT_IN_PIN_bm        (1 << 4)
+
+extern bool lastPowerState;
 
 void system_clock_config();
 void system_gpio_config();
@@ -23,6 +31,7 @@ void system_eeprom_config();
 void system_dma_config();
 void system_interrupt_config();
 void system_init();
+void system_deinit();
 
 static inline bool system_isPowerOk(){
     return POWER_PORT.IN & POWER_OK_PIN_bm;
@@ -54,7 +63,5 @@ static inline void CPLD_eventIn(bool active){
         CPLD_EVENT_IN_PORT.OUTCLR = CPLD_EVENT_IN_PIN_bm;
     }
 }
-
-void system_init();
 
 #endif

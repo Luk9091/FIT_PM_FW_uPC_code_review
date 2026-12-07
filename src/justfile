@@ -13,6 +13,7 @@ FILES   := "\
     FixPoint/fixPoint.c \
  \
     CircularBuffer/circularBuffer.c \
+    globalVariable/globalVariable.c \
  \
     LEDs/leds.c \
     USART/usart.c \
@@ -22,6 +23,7 @@ FILES   := "\
     THS788/ths788.c \
     DAC/dac.c \
     DMA/dma.c \
+    Timer/timer.c \
 "
 
 INCLUDES:= " \
@@ -31,6 +33,7 @@ INCLUDES:= " \
     -I FixPoint \
  \
     -I CircularBuffer \
+    -I globalVariable \
  \
     -I LEDs \
     -I USART \
@@ -40,6 +43,7 @@ INCLUDES:= " \
     -I THS788 \
     -I DAC \
     -I DMA \
+    -I Timer \
 "
 
 default: build

@@ -3,19 +3,20 @@
 
 #include <avr/interrupt.h>
 
+#include "globalVariable.h"
 #include "timer.h"
 #include "ths788.h"
 #include "leds.h"
 // #include "myError.h"
 
 uint8_t errorStatus;
+uint8_t PLL_oldStatus = 0;
 
 #define PLL_STATUS_LOCK_bm      (1 << 0)
 #define PLL_STATUS_PRIACTIVE_bm (1 << 1)
 #define PLL_STATUS_SECACTIVE_bm (1 << 2)
 #define PLL_STATUS_AUXACTIVE_bm (1 << 3)
 // this should be clear in deinit
-static uint8_t PLL_oldStatus = 0;
 
 static uint32_t CDCE62005_RESET_VALUE [10] = {
     // CDCE62005 is a main PLL module, with switch between three clock source
@@ -54,9 +55,8 @@ ISR(PORTF_INT1_vect){
     uint8_t input = CDCE62005_CTRL_PORT.IN;
     bool PLL_lock = input & CDCE62005_PLL_LOCK_PIN_bm;
     bool PLL_sync = input & CDCE62005_PLL_SYNC_PIN_bm;
-
     if (PLL_lock == 1 && PLL_sync == 0){
-        CDCE62005_send_control_settings(CDCE62005_merge_address_with_data(5, 0x040040FF));
+        CDCE62005_send_control_settings(0x40040FF5);
         CDCE62005_sync(true);
     }
     uint8_t new_syncSource = (CDCE62005_readStatusRegister() >> (REG8_PRIACTIVITY_bp - 1)) & (PLL_STATUS_PRIACTIVE_bm | PLL_STATUS_SECACTIVE_bm | PLL_STATUS_AUXACTIVE_bm);
@@ -64,15 +64,15 @@ ISR(PORTF_INT1_vect){
     PLL_oldStatus = new_syncSource | PLL_lock;
 
     if (old_syncSource != new_syncSource){
-        errorStatus = 0x20;
+        errorStatus |= 0x20;
         if (new_syncSource & PLL_STATUS_PRIACTIVE_bm){
             LED_put(LED_CLK_IN, 1);
-            GPIOR0 = 1 << 2;
+            updateStatusError_register |= 1 << 2;
         } else if (new_syncSource & PLL_STATUS_SECACTIVE_bm){
-            GPIOR0 = 1 << 2;
+            updateStatusError_register |= 1 << 2;
         } else if (new_syncSource & PLL_STATUS_AUXACTIVE_bm){
             LED_put(LED_CLK_ERROR, 1);
-            GPIOR0 = 1 << 2;
+            updateStatusError_register |= 1 << 2;
         }
     }
     if (PLL_lock) {

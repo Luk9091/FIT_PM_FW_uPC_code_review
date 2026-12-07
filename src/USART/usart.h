@@ -50,6 +50,12 @@ void cli_send_number(fixPoint_t fixPointValue, const uint8_t round);
 void cli_send_unumber(uFixPoint_t fixPointValue, const uint8_t round);
 void cli_send_uint16(uint16_t value);
 void cli_send_int16(int16_t value);
+void cli_send_syntaxError();
+
+static inline void cli_send_hex_32bits(uint32_t value){
+    cli_send_hex_16bits(value >> 16);
+    cli_send_hex_16bits(value >> 0);
+}
 
 static inline void cli_send_delay(fixPoint_t value){
     cli_send_number(value, 3);
